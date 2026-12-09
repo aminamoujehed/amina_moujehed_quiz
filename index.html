@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz HTML, CSS & JS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+</head>
+<body>
+<main>
+  <h1>Quiz <code>HTML · CSS · JS</code></h1>
+  <p class="lead">10 questions, 20 secondes par question. Prêt à tester vos connaissances ?</p>
+
+  <!-- Écran 1 : accueil -->
+  <section id="start" class="card">
+    <label for="name">Votre prénom</label>
+    <input type="text" id="name" maxlength="20" autocomplete="given-name" placeholder="Ex : Sarra">
+    <p class="error" id="nameError" role="alert"></p>
+    <button class="btn" id="startBtn">Commencer le quiz</button>
+    <h2>Derniers résultats</h2>
+    <div id="historyStart"></div>
+  </section>
+
+  <!-- Écran 2 : question -->
+  <section id="game" class="card hidden" aria-live="polite">
+    <div class="top"><span id="progress"></span><span id="timeLeft"></span></div>
+    <div class="timer"><span id="bar"></span></div>
+    <p class="question" id="question"></p>
+    <div class="options" id="options"></div>
+    <div class="explain hidden" id="explain"></div>
+    <button class="btn hidden" id="nextBtn">Question suivante</button>
+  </section>
+
+  <!-- Écran 3 : résultats -->
+  <section id="result" class="card hidden">
+    <p id="who" class="lead"></p>
+    <div class="score" id="score"></div>
+    <p id="message" class="lead"></p>
+    <h2>Correction</h2>
+    <ol class="review" id="review"></ol>
+    <h2>Historique</h2>
+    <div id="historyEnd"></div>
+    <button class="btn" id="restartBtn">Rejouer</button>
+    <button class="btn ghost" id="clearBtn">Effacer l'historique</button>
+  </section>
+</main>
+
+</body>
+</html>
