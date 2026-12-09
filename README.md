@@ -1,6 +1,7 @@
 # Quiz HTML, CSS & JS
 
 Projet Front-End – Développement Web (AU 2026/2027) – ESC Sfax
+Réalisé par **Amina Moujehed**
 
 ## Description
 Application web d'une seule page (`index.html`) : un quiz interactif de 10 questions sur HTML, CSS et JavaScript, chronométré, avec score, correction détaillée et historique des résultats. Réalisé en HTML, CSS et JavaScript purs, sans framework.
@@ -9,29 +10,33 @@ Application web d'une seule page (`index.html`) : un quiz interactif de 10 quest
 - QCM de 10 questions, ordre des questions et des réponses mélangé à chaque partie
 - Chronomètre de 20 s par question avec barre de progression animée
 - Validation du formulaire d'accueil (prénom obligatoire, lettres uniquement)
-- Retour immédiat après chaque réponse (bonne/mauvaise) avec explication
+- Retour immédiat après chaque réponse avec explication
 - Écran de résultat : score, message personnalisé et correction complète
-- Résultats sauvegardés avec `localStorage` (historique des 5 derniers scores, bouton pour l'effacer)
+- Résultats sauvegardés avec `localStorage` (historique des 5 derniers scores)
 - Raccourcis clavier (touches A, B, C, D)
-- Interface responsive, animations CSS, respect de `prefers-reduced-motion`
+- Interface responsive, animations CSS
 
 ## Rendu final
-🔗 **GitHub Pages : https://VOTRE-PSEUDO.github.io/nom_prenom_quiz/**
+🔗 **GitHub Pages : https://aminamoujehed.github.io/amina_moujehed_quiz/**
+
+📁 Dépôt GitHub : https://github.com/aminamoujehed/amina_moujehed_quiz
 
 ## Nouveautés explorées
-- Utilisation de `localStorage` avec `JSON.parse` / `JSON.stringify`
-- Animations CSS (`@keyframes`, `transform`, `transition`) et barre de temps pilotée par JavaScript
+- `localStorage` avec `JSON.parse` / `JSON.stringify`
+- Animations CSS (`@keyframes`, `transform`, `transition`)
 - Algorithme de mélange Fisher-Yates
-- Validation avec expression régulière Unicode (`\p{L}`)
-- Protection contre l'injection HTML (échappement du prénom)
+- Validation avec expression régulière Unicode
+- Déploiement d'un site avec GitHub Pages
 
 ## Difficultés rencontrées
-- Remise à zéro de l'animation de la barre de temps à chaque nouvelle question
+- Remise à zéro de l'animation de la barre de temps à chaque question
 - Garder la bonne réponse correcte après le mélange des options
-- Éviter que le chronomètre et le clic ne comptent deux fois la même réponse
+- Éviter qu'une réponse soit comptée deux fois (clic + fin du chrono)
+- Prendre en main GitHub (dépôt, commits, GitHub Pages)
 
 ## Solutions apportées
-- Désactivation temporaire de la transition puis forçage du recalcul (`offsetWidth`) avant de la relancer
+- Désactivation de la transition puis forçage du recalcul avant de la relancer
 - Stockage de l'état `ok` dans chaque option avant le mélange
-- Variable `locked` + `clearInterval` pour bloquer toute double réponse
-- Recherche dans la documentation MDN et tests manuels sur ordinateur et téléphone
+- Variable `locked` + `clearInterval` pour bloquer les doubles réponses
+- Recherche dans MDN et tests manuels du quiz
+- Envoi progressif des fichiers avec des commits réguliers
