@@ -111,5 +111,172 @@ th{color:var(--muted);font-weight:500}
   </section>
 </main>
 
+<script>
+/* ===== Données : questions du quiz ===== */
+const QUESTIONS = [
+  {q:"Quelle balise HTML contient le contenu principal visible d'une page ?",
+   o:["&lt;head&gt;","&lt;body&gt;","&lt;main-page&gt;","&lt;header&gt;"],a:1,e:"&lt;body&gt; contient tout ce qui est affiché ; &lt;head&gt; contient les métadonnées."},
+  {q:"Quel attribut rend une image accessible aux lecteurs d'écran ?",
+   o:["title","src","alt","name"],a:2,e:"L'attribut alt décrit l'image en texte."},
+  {q:"Quelle balise sémantique représente une navigation ?",
+   o:["&lt;nav&gt;","&lt;menu-bar&gt;","&lt;section&gt;","&lt;div&gt;"],a:0,e:"&lt;nav&gt; indique un bloc de liens de navigation."},
+  {q:"Quelle propriété CSS change la couleur du texte ?",
+   o:["font-color","text-color","color","foreground"],a:2,e:"color définit la couleur du texte."},
+  {q:"Quelle valeur de <code>display</code> active Flexbox ?",
+   o:["flex","block","inline","grid-flex"],a:0,e:"display:flex transforme l'élément en conteneur flexible."},
+  {q:"Dans le modèle de boîte, quel élément se trouve entre le contenu et la bordure ?",
+   o:["margin","padding","outline","gap"],a:1,e:"Le padding est l'espace intérieur ; la margin est à l'extérieur."},
+  {q:"Quel mot-clé déclare une constante en JavaScript ?",
+   o:["var","let","const","static"],a:2,e:"const crée une variable non réassignable."},
+  {q:"Que renvoie <code>typeof []</code> ?",
+   o:["\"array\"","\"object\"","\"list\"","\"undefined\""],a:1,e:"Les tableaux sont des objets en JS ; on utilise Array.isArray() pour les distinguer."},
+  {q:"Quelle méthode sélectionne un élément par son id ?",
+   o:["document.getElementById()","document.query()","document.findId()","document.select()"],a:0,e:"getElementById() renvoie l'élément ayant cet id."},
+  {q:"Que fait <code>===</code> en JavaScript ?",
+   o:["Affecte une valeur","Compare valeur seulement","Compare valeur et type","Compare uniquement le type"],a:2,e:"=== est la comparaison stricte : valeur ET type."}
+];
+const TIME_PER_QUESTION = 20;
+const STORAGE_KEY = "quizResults";
+
+/* ===== Raccourcis DOM ===== */
+const $ = id => document.getElementById(id);
+const screens = {start:$("start"), game:$("game"), result:$("result")};
+
+/* ===== État du jeu ===== */
+let player = "", order = [], index = 0, score = 0, answers = [], timeLeft = 0, timerId = null, locked = false;
+
+/* Mélange Fisher-Yates */
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function show(name){Object.entries(screens).forEach(([k,el])=>el.classList.toggle("hidden",k!==name));}
+
+/* ===== Stockage local ===== */
+function loadHistory(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||[];}catch{return [];}
+}
+function saveResult(r){
+  const h = loadHistory(); h.unshift(r);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(h.slice(0,10)));
+}
+function renderHistory(el){
+  const h = loadHistory();
+  if(!h.length){el.innerHTML='<p class="lead">Aucun résultat pour le moment : lancez votre première partie.</p>';return;}
+  el.innerHTML = '<table><tr><th>Joueur</th><th>Score</th><th>Date</th></tr>' +
+    h.slice(0,5).map(r=>`<tr><td>${escapeHtml(r.name)}</td><td>${r.score}/${r.total}</td><td>${r.date}</td></tr>`).join("") + '</table>';
+}
+/* Évite l'injection HTML via le prénom */
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* ===== Démarrage avec validation du formulaire ===== */
+function startQuiz(){
+  const input = $("name"), value = input.value.trim();
+  if(value.length < 2 || !/^[\p{L} '-]+$/u.test(value)){
+    input.classList.add("invalid");
+    $("nameError").textContent = "Entrez un prénom valide (2 lettres minimum, sans chiffres).";
+    input.focus(); setTimeout(()=>input.classList.remove("invalid"),400);
+    return;
+  }
+  $("nameError").textContent = "";
+  player = value; order = shuffle(QUESTIONS); index = 0; score = 0; answers = [];
+  show("game"); showQuestion();
+}
+
+/* ===== Affichage d'une question ===== */
+function showQuestion(){
+  locked = false;
+  const q = order[index];
+  $("progress").textContent = `Question ${index+1} / ${order.length}`;
+  $("question").innerHTML = q.q;
+  $("explain").classList.add("hidden"); $("nextBtn").classList.add("hidden");
+  // Les options sont mélangées mais on garde la trace de la bonne réponse
+  const opts = shuffle(q.o.map((text,i)=>({text,ok:i===q.a})));
+  q.shuffled = opts;
+  $("options").innerHTML = "";
+  opts.forEach((opt,i)=>{
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = `<b>${"ABCD"[i]}</b><span>${opt.text}</span>`;
+    b.addEventListener("click",()=>choose(i));
+    $("options").appendChild(b);
+  });
+  startTimer();
+}
+
+/* ===== Chronomètre ===== */
+function startTimer(){
+  clearInterval(timerId);
+  timeLeft = TIME_PER_QUESTION;
+  const bar = $("bar");
+  bar.style.transition = "none"; bar.style.transform = "scaleX(1)"; bar.classList.remove("low");
+  void bar.offsetWidth; // force le recalcul pour relancer la transition
+  bar.style.transition = "";
+  updateTimer();
+  timerId = setInterval(()=>{
+    timeLeft--; updateTimer();
+    if(timeLeft<=0){clearInterval(timerId); choose(-1);} // temps écoulé
+  },1000);
+}
+function updateTimer(){
+  $("timeLeft").textContent = `${timeLeft}s`;
+  $("bar").style.transform = `scaleX(${timeLeft/TIME_PER_QUESTION})`;
+  $("bar").classList.toggle("low", timeLeft<=5);
+}
+
+/* ===== Choix d'une réponse (-1 = temps écoulé) ===== */
+function choose(i){
+  if(locked) return; locked = true; clearInterval(timerId);
+  const q = order[index], btns = [...document.querySelectorAll(".opt")];
+  const good = q.shuffled.findIndex(o=>o.ok);
+  btns.forEach((b,k)=>{b.disabled = true; if(k===good) b.classList.add("correct");});
+  if(i>=0 && i!==good) btns[i].classList.add("wrong");
+  const ok = i===good; if(ok) score++;
+  answers.push({q:q.q, correct:q.shuffled[good].text, given:i>=0?q.shuffled[i].text:null, ok, e:q.e});
+  $("explain").innerHTML = (ok?"Bonne réponse. ":i<0?"Temps écoulé. ":"Raté. ") + q.e;
+  $("explain").classList.remove("hidden");
+  $("nextBtn").textContent = index===order.length-1 ? "Voir le résultat" : "Question suivante";
+  $("nextBtn").classList.remove("hidden"); $("nextBtn").focus();
+}
+
+function next(){
+  index++;
+  index<order.length ? showQuestion() : showResult();
+}
+
+/* ===== Résultats ===== */
+function showResult(){
+  show("result");
+  $("who").textContent = `Bravo ${player} !`;
+  $("score").textContent = `${score}/${order.length}`;
+  const pct = score/order.length;
+  $("message").textContent = pct>=.8 ? "Excellent, vous maîtrisez les bases du front-end." :
+    pct>=.5 ? "Bon résultat. Relisez les corrections ci-dessous pour progresser." :
+    "Pas encore au point : relisez le cours puis retentez votre chance.";
+  $("review").innerHTML = answers.map(a=>`
+    <li class="${a.ok?"ok":"ko"}">${a.q}
+      <small>${a.ok?"Votre réponse : ":"Bonne réponse : "}<strong>${a.correct}</strong>
+      ${!a.ok?` (vous avez répondu : ${a.given?a.given:"aucune réponse"})`:""}</small>
+      <small>${a.e}</small></li>`).join("");
+  saveResult({name:player, score, total:order.length, date:new Date().toLocaleDateString("fr-FR")});
+  renderHistory($("historyEnd"));
+}
+
+/* ===== Événements ===== */
+$("startBtn").addEventListener("click", startQuiz);
+$("name").addEventListener("keydown", e=>{if(e.key==="Enter") startQuiz();});
+$("nextBtn").addEventListener("click", next);
+$("restartBtn").addEventListener("click", ()=>{renderHistory($("historyStart")); show("start");});
+$("clearBtn").addEventListener("click", ()=>{localStorage.removeItem(STORAGE_KEY); renderHistory($("historyEnd"));});
+// Raccourcis clavier : A-D pour répondre, Entrée pour continuer
+document.addEventListener("keydown", e=>{
+  if(screens.game.classList.contains("hidden")) return;
+  const k = "abcd".indexOf(e.key.toLowerCase());
+  if(k>=0 && k<4 && e.key.length===1) choose(k);
+});
+
+renderHistory($("historyStart"));
+</script>
 </body>
 </html>
